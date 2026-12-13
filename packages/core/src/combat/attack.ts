@@ -163,7 +163,7 @@ export function resolveAttack(
     severity: hitSeverity(damage, part),
     ...(isStrongHit(damage, target.maxHp, fromStage, part.wound) ? { strong: true as const } : {}),
     ...(alertTo === 'critical' ? { criticalFlash: true as const } : {}),
-    ...(isPlayerTarget
+    ...(isPlayerTarget || isPlayerAttacker
       ? {
           readout: {
             integrityLoss: split.total,
