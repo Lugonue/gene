@@ -345,7 +345,7 @@ describe('сообщения дальнего боя', () => {
 })
 
 
-describe('цифры входящего урона в журнале', () => {
+describe('цифры урона в журнале', () => {
   const blow = (over: Partial<Extract<GameEvent, { type: 'attackHit' }>>): GameEvent => ({
     type: 'attackHit',
     attacker: mon('goblin_brute'),
@@ -382,8 +382,29 @@ describe('цифры входящего урона в журнале', () => {
     expect(m.note).toBe('урон заблокирован')
   })
 
-  it('удар по монстру — без пометки', () => {
-    const m = hitMsg(blow({ attacker: PLAYER, target: mon('goblin_brute'), readout: undefined }))
+  it('попадание игрока показывает убыль целостности цели', () => {
+    const m = hitMsg(
+      blow({
+        attacker: PLAYER,
+        target: mon('goblin_brute'),
+        absorbed: 3,
+        readout: { integrityLoss: 11, integrity: 18, maxIntegrity: 40, partHp: 3, partMaxHp: 12 },
+      }),
+    )
+    expect(m.note).toBe('Нанесено урона: 11')
+  })
+
+  it('полное поглощение удара игрока оставляет сообщение без цифр', () => {
+    const m = hitMsg(
+      blow({
+        attacker: PLAYER,
+        target: mon('goblin_brute'),
+        damage: 0,
+        absorbed: 5,
+        severity: 'absorbed',
+        readout: { integrityLoss: 0, integrity: 18, maxIntegrity: 40, partHp: 3, partMaxHp: 12 },
+      }),
+    )
     expect(m.note).toBeUndefined()
   })
 })

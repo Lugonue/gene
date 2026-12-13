@@ -332,8 +332,8 @@ describe('монстры и ИИ', () => {
   })
 })
 
-describe('цифры входящего урона', () => {
-  it('удар по игроку несёт целостность и hp задетой части после удара; удар по монстру — нет', () => {
+describe('цифры урона', () => {
+  it('попадания по игроку и попадания игрока несут данные об уроне', () => {
     const s = newTestGame(5)
     const p = player(s)
     p.hp = p.maxHp = 100_000
@@ -353,7 +353,7 @@ describe('цифры входящего урона', () => {
     for (let i = 0; i < 100 && !ctx.events.some((e) => e.type === 'attackHit'); i++) resolveAttack(ctx, p, g)
     const back = ctx.events.find((e) => e.type === 'attackHit')
     if (back?.type !== 'attackHit') throw new Error('нет попадания')
-    expect(back.readout).toBeUndefined()
+    expect(back.readout?.integrityLoss).toBe(100_000 - g.hp)
   })
 
   it('по искалеченному торсу убыль целостности в пометке — фактическая, больше урона по части', () => {

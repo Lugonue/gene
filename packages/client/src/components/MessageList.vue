@@ -19,7 +19,6 @@ import { store } from '../store'
 .count {
   opacity: 0.7;
 }
-/* Цифры входящего урона: мелко, моноширинно, приглушённо. */
 .note {
   font-size: 0.8em;
   font-family: Consolas, 'DejaVu Sans Mono', monospace;

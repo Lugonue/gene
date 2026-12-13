@@ -260,7 +260,12 @@ export function renderEvents(events: GameEvent[], viewerId: string, opts: Render
           }
         }
         const m = msg(text, turn, 'narrative')
-        if (m && e.readout && target.person === 2) m.note = damageNote(e, e.readout, pw)
+        if (m && e.readout) {
+          if (target.person === 2) m.note = damageNote(e, e.readout, pw)
+          else if (e.attacker.id === viewerId && e.readout.integrityLoss > 0) {
+            m.note = `${DAMAGE_READOUT.dealt}: ${e.readout.integrityLoss}`
+          }
+        }
         push(m)
         break
       }
