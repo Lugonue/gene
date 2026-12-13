@@ -1,6 +1,8 @@
 import type { ItemDef } from './types'
 import { w } from './words'
 
+export const WARD_AMULET_ID = 'ward_amulet'
+
 const WEAPON_COLOR = '#c9d1d9'
 const ARMOUR_COLOR = '#8fb3d9'
 
@@ -255,6 +257,24 @@ export const ITEMS: Record<string, ItemDef> = {
     glyph: '?',
     color: '#4fd1e8',
     effect: 'repairKit',
+  },
+  [WARD_AMULET_ID]: {
+    id: WARD_AMULET_ID,
+    category: 'consumable',
+    name: w(
+      [
+        'защитный амулет',
+        'защитного амулета',
+        'защитному амулету',
+        'защитный амулет',
+        'защитным амулетом',
+        'защитном амулете',
+      ],
+      'm',
+    ),
+    glyph: '"',
+    color: '#8de5ff',
+    effect: 'deathWard',
   },
 
   // ----- Боеприпасы -----

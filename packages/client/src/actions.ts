@@ -5,10 +5,12 @@ import { sendCommand } from './net'
 import { pushWarning, store } from './store'
 import { NO_TARGETS_TEXT, targetsFor } from './targets'
 
-/** Эффект применяемого расходника; у боеприпасов его нет — они тратятся при выстреле. */
-export function consumableEffect(item: ItemView): string | undefined {
+/** Эффект расходника, который игрок может применить вручную. */
+export function consumableEffect(item: ItemView): 'healPotion' | 'bandage' | 'repairKit' | undefined {
   const def = ITEMS[item.defId]
-  return def?.category === 'consumable' && def.effect !== 'ammo' ? def.effect : undefined
+  if (def?.category !== 'consumable') return undefined
+  const { effect } = def
+  if (effect === 'healPotion' || effect === 'bandage' || effect === 'repairKit') return effect
 }
 
 /** Применить предмет: зелье — сразу, бинт и ремкомплект — через выбор цели. */

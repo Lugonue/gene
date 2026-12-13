@@ -37,8 +37,10 @@ describe('отряды уровня', () => {
       for (const depth of [1, 2, 3, 4]) {
         for (const m of planSquads(createRng(seed), depth).flatMap((q) => q.members)) {
           const def = MONSTERS[m.species]!
+          const faction = def.faction && FACTIONS[def.faction]
+          expect(faction?.depth, m.species).toBe(depth)
           for (const id of m.gear)
-            if (ITEMS[id]!.category !== 'consumable') expect(FACTIONS[def.faction].gear, m.species).toContain(id)
+            if (ITEMS[id]!.category !== 'consumable') expect(faction?.gear, m.species).toContain(id)
           const weapon = m.gear.find((id) => ITEMS[id]!.category === 'weapon')
           if (def.role === 'beast') expect(m.gear).toEqual([])
           if (def.role === 'mage') expect(weapon).toBe('staff')

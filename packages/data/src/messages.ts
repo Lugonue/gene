@@ -397,6 +397,7 @@ export const TEMPLATES: Record<string, string[]> = {
   'itemUnequipped.armour': ['Ты снимаешь {item.acc}.'],
   bandageApplied: ['Ты перевязываешь {part.acc}. [ДИАГНОСТИКА] {^part.nom}: {label}.'],
   potionDrunk: ['Ты выпиваешь зелье лечения. Раны затягиваются.'],
+  amuletSpent: ['Защитный амулет срабатывает и рассыпается. У тебя остаётся 1 единица целостности.'],
   itemRepaired: ['[РЕМОНТ] {^item.nom}: прочность восстановлена.'],
   partRepaired: ['[РЕМОНТ] {^part.nom} (бионика): {label}.'],
   itemDisassembled: ['[ЯДРО] {^item.nom} {adj:разобран@item}. Данные внесены в базу: {skill}.'],

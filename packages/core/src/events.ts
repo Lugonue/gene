@@ -118,6 +118,7 @@ export type GameEvent =
   | { type: 'itemUnequipped'; itemDefId: string; slot: SlotId }
   | { type: 'bandageApplied'; partId: string; from: WoundStage; to: WoundStage }
   | { type: 'potionDrunk'; healed: number }
+  | { type: 'amuletSpent' }
   | { type: 'itemRepaired'; itemDefId: string; durability: number; maxDurability: number }
   | { type: 'partRepaired'; partId: string; from: WoundStage; to: WoundStage }
   | { type: 'itemDisassembled'; itemDefId: string; skill: SkillId }

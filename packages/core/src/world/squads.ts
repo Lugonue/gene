@@ -99,7 +99,7 @@ export function speciesThreat(def: MonsterDef, gear: string[]): number {
     fighting,
     dodging: speciesSkill(def, 'dodging'),
     absorb: items.filter(isArmour).reduce((s, it) => s + it.absorb, 0),
-    trait: FACTIONS[def.faction].trait,
+    trait: def.faction ? FACTIONS[def.faction].trait : undefined,
     spells: (def.spells ?? []).map((id) => {
       const s = SPELLS[id]
       return { amount: s.effect === 'heal' ? s.heal : s.damage, cooldown: s.cooldown }

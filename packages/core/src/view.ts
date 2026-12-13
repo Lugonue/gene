@@ -440,8 +440,8 @@ export function buildView(state: GameState): PlayerView {
     .sort((a, b) => a.n - b.n)
 
   const seen = (state.knowledge.species ?? []).flatMap((kind) => MONSTERS[kind] ?? [])
-  const bestiary: BestiaryFactionView[] = Object.values(FACTIONS)
-    .sort((a, b) => a.depth - b.depth)
+  const bestiaryGroups = [...Object.values(FACTIONS).sort((a, b) => a.depth - b.depth), { id: undefined, name: 'Одиночки' }]
+  const bestiary: BestiaryFactionView[] = bestiaryGroups
     .map((f) => ({
       faction: f.name,
       species: seen

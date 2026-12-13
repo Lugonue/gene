@@ -62,6 +62,8 @@ export type ServerMsg =
       moments?: SceneMoment[]
       /** За ход был удар по игроку в критическом состоянии: клиент даёт яркую вспышку по краю карты. */
       criticalFlash?: true
+      /** Мутант попал электрическим укусом по игроку. */
+      electricStrike?: true
     }
   | { type: 'gameOver'; summary: GameSummary }
   | { type: 'error'; message: string; seq?: number }

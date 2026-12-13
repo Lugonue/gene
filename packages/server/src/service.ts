@@ -14,7 +14,7 @@ import {
   type LogMessage,
   type ServerMsg,
 } from '@gene/core'
-import { INTRO_LINES, MONSTERS } from '@gene/data'
+import { ELECTRIC_MUTANT_ID, INTRO_LINES, MONSTERS } from '@gene/data'
 import { rejectText, renderEvents } from '@gene/messages'
 import type { Store } from './store'
 
@@ -192,6 +192,13 @@ export class GameService {
     const over = game.state.status !== 'active'
     if (over || game.sinceSnapshot >= this.snapshotEvery) this.snapshot(game)
     const moments = sceneMoments(r.events, game.state.playerId)
+    const electricStrike = r.events.some(
+      (e) =>
+        e.type === 'attackHit' &&
+        e.target.id === game.state.playerId &&
+        e.attacker.kind === ELECTRIC_MUTANT_ID &&
+        e.attack.damageType === 'lightning',
+    )
     conn.send({
       type: 'view',
       seq,
@@ -201,6 +208,7 @@ export class GameService {
       ...(r.projectiles ? { projectiles: r.projectiles } : {}),
       ...(moments.length > 0 ? { moments } : {}),
       ...(turnFlashes(r.events) ? { criticalFlash: true as const } : {}),
+      ...(electricStrike ? { electricStrike: true as const } : {}),
     })
     if (over) {
       conn.send({ type: 'gameOver', summary: summarize(game.state, game.log) })

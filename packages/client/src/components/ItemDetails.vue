@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ItemView } from '@gene/core'
+import { WARD_AMULET_ID } from '@gene/data'
 import { EFF_COLORS } from '../colors'
 import { STATUS_LABEL } from '../actions'
 
@@ -31,6 +32,9 @@ const EFF_PCT = ['0%', '40%', '65%', '85%', '100%']
         </tbody>
       </table>
     </template>
+    <div v-else-if="item.defId === WARD_AMULET_ID" class="muted">
+      Действует из рюкзака. Один раз спасает от смертельного удара, оставляя 1 единицу целостности.
+    </div>
     <div v-else class="muted">Расходник{{ item.count ? ` ×${item.count}` : '' }}</div>
   </div>
 </template>

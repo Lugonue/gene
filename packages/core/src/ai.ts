@@ -246,8 +246,8 @@ function rest(c: Creature): void {
 }
 
 function factionTrait(c: Creature): FactionTrait | undefined {
-  const def = speciesOf(c)
-  return def ? FACTIONS[def.faction].trait : undefined
+  const faction = speciesOf(c)?.faction
+  return faction ? FACTIONS[faction].trait : undefined
 }
 
 /** Маг с готовым лечением лечит самого раненого союзника в поле зрения и в пределах дальности. */

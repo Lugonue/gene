@@ -95,7 +95,7 @@ export interface MonsterDef {
   evasion: number
   /** Опыт за убийство (распределяется по навыкам, использованным в бою). */
   xp: number
-  faction: FactionId
+  faction?: FactionId
   role: MonsterRole
   /** Вес при расстановке среди видов фракции (вожак ставится отдельно). */
   spawnWeight: number
@@ -174,8 +174,8 @@ export interface RoleGearDef {
 // ---------- Предметы ----------
 
 export type ItemCategory = 'weapon' | 'armour' | 'consumable'
-/** ammo — боеприпас: не применяется, тратится при выстреле. */
-export type ConsumableEffect = 'bandage' | 'healPotion' | 'repairKit' | 'ammo'
+/** Боеприпас расходуется при выстреле, защитный амулет — при смертельном попадании. */
+export type ConsumableEffect = 'bandage' | 'healPotion' | 'repairKit' | 'ammo' | 'deathWard'
 
 interface ItemDefBase {
   id: string
