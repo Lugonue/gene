@@ -65,6 +65,8 @@ function handle(msg: ServerMsg): void {
         pushLog(msg.messages, msg.fresh === true)
         store.scene = nextScene(store.scene, msg.moments, msg.fresh === true)
         store.flashSeq = nextFlash(store.flashSeq, msg)
+        if (!msg.fresh && msg.electricStrike) store.electricStrikeSeq++
+        else if (msg.fresh || msg.view.status !== 'active') store.electricStrikeSeq = 0
         if (msg.fresh) store.screen = 'game'
       }
       if (store.pending !== null && msg.seq === store.pending) store.pending = null

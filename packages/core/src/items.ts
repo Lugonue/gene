@@ -74,6 +74,11 @@ export function destroyItem(state: GameState, owner: Creature | undefined, inst:
   delete state.items[inst.id]
 }
 
+export function consumeOne(state: GameState, owner: Creature, inst: ItemInstance): void {
+  inst.count = (inst.count ?? 1) - 1
+  if (inst.count <= 0) destroyItem(state, owner, inst)
+}
+
 /** Создать и сразу надеть предмет (снаряжение монстров, стартовый набор). */
 export function createEquipped(state: GameState, owner: Creature, defId: string): ItemInstance {
   const inst = giveItem(state, owner, createItem(state, defId, { kind: 'carried', owner: owner.id }))

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { FACTIONS, MONSTERS, MONSTER_ROLES, ROLE_GEAR } from './index'
+import { ELECTRIC_MUTANT_ID, FACTIONS, MONSTERS, MONSTER_ROLES, ROLE_GEAR } from './index'
 
 describe('фракции и виды', () => {
   it('четыре фракции занимают уровни 1–4, по одной на уровень', () => {
     expect(Object.values(FACTIONS).map((f) => f.depth).sort()).toEqual([1, 2, 3, 4])
   })
 
-  it('у каждого вида есть существующая фракция и роль', () => {
+  it('у каждого вида есть роль, у всех видов кроме мутанта есть существующая фракция', () => {
     for (const m of Object.values(MONSTERS)) {
-      expect(FACTIONS[m.faction], m.id).toBeDefined()
       expect(MONSTER_ROLES, m.id).toContain(m.role)
+      if (m.id === ELECTRIC_MUTANT_ID) expect(m.faction).toBeUndefined()
+      else expect(m.faction && FACTIONS[m.faction], m.id).toBeDefined()
     }
   })
 

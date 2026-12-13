@@ -1,12 +1,12 @@
 // Разрешение одной атаки (порядок шагов — ТЗ 5.5). Все числа — в ./formulas.
-import { ATTACKS, type NaturalAttackDef, type WeaponDef } from '@gene/data'
+import { ATTACKS, WARD_AMULET_ID, type NaturalAttackDef, type WeaponDef } from '@gene/data'
 import type { Ctx } from '../context'
 import type { ActorRef, AttackRef } from '../events'
 import { pick } from '../rng'
 import type { Creature, ItemInstance } from '../state'
 import { armourInSlot, equippedWeapon, findPart, partDef, planOf, skillLevel, speciesOf } from '../body'
 import { distributeKillXp, gainSkillXp, studyItemType } from '../knowledge'
-import { dropToFloor } from '../items'
+import { consumeOne, dropToFloor } from '../items'
 import { applySlow } from '../time'
 import { alertAfter, setAlert } from '../alert'
 import {
@@ -145,7 +145,16 @@ export function resolveAttack(
 
   const fromStage = part.wound
   part.hp = Math.max(0, part.hp - split.part)
+  const hpBefore = target.hp
   target.hp -= split.total
+  const ward =
+    isPlayerTarget && target.hp <= 0
+      ? target.inventory.map((id) => state.items[id]).find((item) => item?.defId === WARD_AMULET_ID)
+      : undefined
+  if (ward) {
+    target.hp = 1
+    consumeOne(state, target, ward)
+  }
   part.wound = woundStageFor(part)
   if (part.material === 'organic' && part.wound === 'crippled') part.needsTreatment = true
   const alertTo = alertAfter(target)
@@ -166,7 +175,7 @@ export function resolveAttack(
     ...(isPlayerTarget
       ? {
           readout: {
-            integrityLoss: split.total,
+            integrityLoss: ward ? hpBefore - target.hp : split.total,
             integrity: Math.max(0, target.hp),
             maxIntegrity: target.maxHp,
             partHp: part.hp,
@@ -175,6 +184,7 @@ export function resolveAttack(
         }
       : {}),
   })
+  if (ward) ctx.events.push({ type: 'amuletSpent' })
   if (stageIndex(part.wound) > stageIndex(fromStage)) {
     ctx.events.push({
       type: 'woundChanged',

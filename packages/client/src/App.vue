@@ -123,8 +123,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <div v-if="!store.connected" class="banner">Нет связи с сервером… переподключение</div>
     <div v-if="store.screen === 'connecting'" class="center">Подключение…</div>
     <CreateCharacter v-else-if="store.screen === 'create'" />
-    <GameOver v-else-if="store.screen === 'over'" />
-    <div v-else-if="store.screen === 'game' && store.view" class="game">
+    <GameOver v-else-if="store.screen === 'over' && !store.electricStrikeSeq" />
+    <div v-else-if="store.view" class="game">
       <div class="main">
         <div class="map-wrap"><MapCanvas @hover="onHover" @pick="onPick" /></div>
         <InspectPanel />

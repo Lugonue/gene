@@ -1,7 +1,27 @@
 import type { MonsterDef, NaturalAttackDef } from './types'
 import { w } from './words'
 
+export const ELECTRIC_MUTANT_ID = 'electric_mutant'
+
 export const ATTACKS: Record<string, NaturalAttackDef> = {
+  electric_bite: {
+    id: 'electric_bite',
+    name: w(
+      [
+        'электрический укус',
+        'электрического укуса',
+        'электрическому укусу',
+        'электрический укус',
+        'электрическим укусом',
+        'электрическом укусе',
+      ],
+      'm',
+    ),
+    damageType: 'lightning',
+    damage: 8,
+    accuracy: 9,
+    partTag: 'bite',
+  },
   bite_small: {
     id: 'bite_small',
     name: w(['укус', 'укуса', 'укусу', 'укус', 'укусом', 'укусе'], 'm'),
@@ -45,6 +65,33 @@ export const LEADER_RETINUE: [number, number] = [1, 3]
 // Виды по фракциям (docs/lore.md, «Монстры: фракции и роли»). Снаряжение генерируется из набора фракции
 // по роли (ROLE_GEAR). Вожак ставится отдельно, его spawnWeight не используется.
 export const MONSTERS: Record<string, MonsterDef> = {
+  [ELECTRIC_MUTANT_ID]: {
+    id: ELECTRIC_MUTANT_ID,
+    name: w(
+      [
+        'электрический мутант',
+        'электрического мутанта',
+        'электрическому мутанту',
+        'электрического мутанта',
+        'электрическим мутантом',
+        'электрическом мутанте',
+      ],
+      'm',
+      true,
+    ),
+    glyph: 'M',
+    color: '#8de5ff',
+    bodyPlan: 'quadruped',
+    maxHp: 28,
+    partHpScale: 1.1,
+    speed: 10,
+    attacks: [ATTACKS.electric_bite!],
+    skills: { fighting: 6, dodging: 3 },
+    evasion: 6,
+    xp: 24,
+    role: 'beast',
+    spawnWeight: 0,
+  },
   // ----- Гоблины (1-й уровень) -----
   goblin_brute: {
     id: 'goblin_brute',

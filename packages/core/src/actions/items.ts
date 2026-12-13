@@ -4,7 +4,7 @@ import { reject, type ActionResult, type Ctx } from '../context'
 import { INVENTORY_SIZE, itemsAt, player, type Creature, type ItemInstance } from '../state'
 import { actionCost } from '../time'
 import { findPart, isEquipped, slotsForItem } from '../body'
-import { destroyItem, dropToFloor, giveItem, needsSlot } from '../items'
+import { consumeOne, destroyItem, dropToFloor, giveItem, needsSlot } from '../items'
 import { encounterItemType, gainSkillXp, studyItemType } from '../knowledge'
 import { healCreature, isDamagedPart, isFullyHealthy } from '../health'
 import { updateAlert } from '../alert'
@@ -90,11 +90,6 @@ export function unequipAction(ctx: Ctx, slot: SlotId): ActionResult {
   return cost(ctx)
 }
 
-function consumeOne(ctx: Ctx, p: Creature, inst: ItemInstance): void {
-  inst.count = (inst.count ?? 1) - 1
-  if (inst.count <= 0) destroyItem(ctx.state, p, inst)
-}
-
 export function useAction(ctx: Ctx, itemId: string, targetPartId?: string, targetItemId?: string): ActionResult {
   const p = player(ctx.state)
   const inst = ownItem(p, ctx, itemId)
@@ -104,6 +99,7 @@ export function useAction(ctx: Ctx, itemId: string, targetPartId?: string, targe
 
   switch (def.effect) {
     case 'ammo':
+    case 'deathWard':
       return reject('notUsable')
     case 'bandage': {
       if (targetPartId === undefined) return reject('needTarget')
@@ -151,7 +147,7 @@ export function useAction(ctx: Ctx, itemId: string, targetPartId?: string, targe
       break
     }
   }
-  consumeOne(ctx, p, inst)
+  consumeOne(ctx.state, p, inst)
   return cost(ctx)
 }
 

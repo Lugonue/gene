@@ -6,7 +6,7 @@ import { createRng } from './rng'
 import { newTestGame, run, stairsPos, walkTo } from './testing'
 import { buildView } from './view'
 import { ensureLevel, findTile } from './world/level'
-import { FACTIONS, MONSTERS } from '@gene/data'
+import { ELECTRIC_MUTANT_ID, FACTIONS, MONSTERS } from '@gene/data'
 import { levelThreatBudget } from './combat/formulas'
 import { creatureThreat } from './world/squads'
 import { populateLevel } from './world/populate'
@@ -32,7 +32,7 @@ describe('генерация уровней', () => {
 
 describe('фракции на уровнях', () => {
   const monstersOn = (s: ReturnType<typeof newTestGame>, depth: number) =>
-    Object.values(s.creatures).filter((c) => c.kind !== 'player' && c.depth === depth)
+    Object.values(s.creatures).filter((c) => c.kind !== 'player' && c.kind !== ELECTRIC_MUTANT_ID && c.depth === depth)
 
   it('на уровне N только виды фракции уровня N и ровно один вожак у лестницы вниз / портала', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
@@ -41,7 +41,10 @@ describe('фракции на уровнях', () => {
         ensureLevel(s, depth)
         const monsters = monstersOn(s, depth)
         expect(monsters.length).toBeGreaterThanOrEqual(6)
-        for (const c of monsters) expect(FACTIONS[MONSTERS[c.kind]!.faction].depth, c.kind).toBe(depth)
+        for (const c of monsters) {
+          const faction = MONSTERS[c.kind]!.faction
+          expect(faction && FACTIONS[faction].depth, c.kind).toBe(depth)
+        }
         const leaders = monsters.filter((c) => MONSTERS[c.kind]!.role === 'leader')
         expect(leaders).toHaveLength(1)
         const exit = findTile(s, depth, depth === 4 ? TILE.portal : TILE.stairsDown)!

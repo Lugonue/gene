@@ -13,6 +13,10 @@ const FONT = '15px "DejaVu Sans Mono", Consolas, "Courier New", monospace'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const look = computed(() => alertLook(store.view?.player.alert ?? 'none'))
+const playerCell = computed(() => {
+  const p = store.view?.player
+  return p && { left: `${(p.x + 0.5) * CELL_W}px`, top: `${(p.y + 0.5) * CELL_H}px` }
+})
 const emit = defineEmits<{ hover: [pos: { x: number; y: number } | null]; pick: [pos: { x: number; y: number }] }>()
 
 function draw(): void {
@@ -125,6 +129,14 @@ watch(() => [store.view, store.inspect, store.anim, store.aim, store.projectile]
     <!-- Слои тревоги поверх карты: не перехватывают мышь и не блокируют ввод. -->
     <div v-if="look.vignette" class="vignette" />
     <div v-if="store.flashSeq > 0" :key="store.flashSeq" class="flash" />
+    <span
+      v-if="store.electricStrikeSeq > 0 && playerCell"
+      :key="`electric-${store.electricStrikeSeq}`"
+      :style="playerCell"
+      class="electric-strike"
+      aria-hidden="true"
+      @animationend="store.electricStrikeSeq = 0"
+    >ϟ</span>
   </div>
 </template>
 
@@ -171,6 +183,24 @@ watch(() => [store.view, store.inspect, store.anim, store.aim, store.projectile]
     opacity: 0;
   }
 }
+.electric-strike {
+  position: absolute;
+  pointer-events: none;
+  color: #e2fbff;
+  font: bold 24px/1 monospace;
+  text-shadow: -7px -3px 4px #4bd8ff, 7px 3px 4px #4bd8ff;
+  animation: electric-strike 360ms ease-out both;
+}
+@keyframes electric-strike {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-20deg) scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(20deg) scale(1.6);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .vignette {
     animation: none;
@@ -178,6 +208,10 @@ watch(() => [store.view, store.inspect, store.anim, store.aim, store.projectile]
   }
   .flash {
     display: none;
+  }
+  .electric-strike {
+    visibility: hidden;
+    animation-duration: 1ms;
   }
 }
 </style>

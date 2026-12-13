@@ -1,6 +1,6 @@
 // Создание новой партии.
 import { BODY_PLANS, CYBORG_CONFIGS, ITEMS, SKILL_IDS, START_KIT, START_WEAPONS, type SkillId } from '@gene/data'
-import { createRng } from './rng'
+import { chance, createRng, randInt } from './rng'
 import {
   STARTING_SKILL_LEVELS,
   STUDY_THRESHOLDS,
@@ -37,6 +37,8 @@ export function createGame(seed: number, opts: NewGameOptions): GameState {
   const plan = BODY_PLANS[config.bodyPlan]!
 
   const skillXp = Object.fromEntries(SKILL_IDS.map((s) => [s, 0])) as Record<SkillId, number>
+  // Отдельный ГПСЧ сохраняет прежнюю последовательность генерации уровней и боёв.
+  const encounterRng = createRng(seed ^ 0x4d555441)
 
   const state: GameState = {
     version: 1,
@@ -47,6 +49,7 @@ export function createGame(seed: number, opts: NewGameOptions): GameState {
     now: 0,
     depth: 1,
     levels: {},
+    ...(chance(encounterRng, 0.2) ? { mutantDepth: randInt(encounterRng, 2, 4) } : {}),
     creatures: {},
     items: {},
     playerId: 'p',

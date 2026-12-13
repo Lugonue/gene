@@ -140,6 +140,8 @@ export interface GameState {
   now: number
   depth: number
   levels: Record<number, LevelState>
+  /** Глубина отложенной встречи с электрическим мутантом. */
+  mutantDepth?: number
   creatures: Record<string, Creature>
   items: Record<string, ItemInstance>
   playerId: string

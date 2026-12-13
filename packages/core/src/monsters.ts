@@ -1,6 +1,6 @@
-import { BODY_PLANS, MONSTERS } from '@gene/data'
+import { BODY_PLANS, ELECTRIC_MUTANT_ID, MONSTERS, WARD_AMULET_ID } from '@gene/data'
 import { partMaxHp } from './combat/formulas'
-import { createEquipped } from './items'
+import { createEquipped, createItem, giveItem } from './items'
 import { newId, type Creature, type GameState } from './state'
 
 /** Монстр вида kind в клетке (x, y), надевший снаряжение gear (id типов предметов). */
@@ -37,5 +37,8 @@ export function spawnMonster(
   }
   state.creatures[c.id] = c
   for (const itemId of gear) createEquipped(state, c, itemId)
+  if (kind === ELECTRIC_MUTANT_ID) {
+    giveItem(state, c, createItem(state, WARD_AMULET_ID, { kind: 'carried', owner: c.id }))
+  }
   return c
 }

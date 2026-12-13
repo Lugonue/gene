@@ -412,6 +412,7 @@ export function renderEvents(events: GameEvent[], viewerId: string, opts: Render
       }
 
       case 'potionDrunk':
+      case 'amuletSpent':
       case 'doorOpened':
       case 'restInterrupted':
       case 'restFinished':

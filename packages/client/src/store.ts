@@ -55,6 +55,7 @@ export const store = reactive({
   scene: { queue: [], seq: 0, epoch: 0 } as SceneState,
   /** Счётчик вспышек по краю карты: растёт с каждой (смена перезапускает анимацию, 0 — вспышек не было), как scene.seq. */
   flashSeq: 0,
+  electricStrikeSeq: 0,
 })
 
 export interface AnimFrame {

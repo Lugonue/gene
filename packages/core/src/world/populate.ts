@@ -1,5 +1,5 @@
 // Расстановка монстров и предметов на новом уровне.
-import { FLOOR_ITEMS_PER_LEVEL, FLOOR_ITEM_WEIGHTS } from '@gene/data'
+import { ELECTRIC_MUTANT_ID, FLOOR_ITEMS_PER_LEVEL, FLOOR_ITEM_WEIGHTS } from '@gene/data'
 import { pick, randInt, shuffle, weightedIndex, type RngState } from '../rng'
 import { DIRS, TILE, creatureAt, tileAt, type GameState, type Pos } from '../state'
 import { spawnMonster } from '../monsters'
@@ -35,6 +35,15 @@ export function populateLevel(state: GameState, gen: GeneratedLevel): void {
       spawnMonster(state, m.species, depth, spot.x, spot.y, m.gear).squad = `q${depth}-${i}`
     })
   })
+
+  if (state.mutantDepth === depth) {
+    const spots = rooms.flat().filter(free)
+    if (spots.length > 0) {
+      const { x, y } = pick(rng, spots)
+      spawnMonster(state, ELECTRIC_MUTANT_ID, depth, x, y)
+      delete state.mutantDepth
+    }
+  }
 
   // Предметы на полу.
   const itemIds = Object.keys(FLOOR_ITEM_WEIGHTS)
