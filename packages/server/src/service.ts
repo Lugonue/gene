@@ -53,6 +53,7 @@ const COMMAND_TYPES = new Set([
   'equip',
   'unequip',
   'use',
+  'coolWeapon',
   'disassemble',
   'fire',
   'stairsDown',

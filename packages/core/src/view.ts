@@ -22,6 +22,7 @@ import {
   type WoundStage,
 } from '@gene/data'
 import { holdsTwoHandedWeapon, isEquipped, partDef, skillLevel, slotsOf, speciesOf, supportSlot, weaponHand } from './body'
+import { meleeWeapons } from './combat/attack'
 import { readyToShoot } from './combat/ranged'
 import {
   durabilityEfficiency,
@@ -157,7 +158,15 @@ export interface PhenomenonView {
   /** Прогресс до открытия рецепта, 0..1. */
   progress: number
   /** Открытый рецепт (только у изученного явления). */
-  recipe?: { name: string; description: string }
+  recipe?: {
+    name: string
+    description: string
+    cooling?: {
+      readyIn: number
+      chargedItemId?: string
+      targets: { itemId: string; label: string }[]
+    }
+  }
 }
 
 /** Встреченный вид монстра. Изученности видов нет. */
@@ -445,7 +454,21 @@ export function buildView(state: GameState): PlayerView {
         status,
         progress: Math.min(1, data / PHENOMENON_THRESHOLDS.known),
       }
-      if (status === 'known') view.recipe = { ...PHENOMENA[id].recipe }
+      if (status === 'known') {
+        view.recipe = { ...PHENOMENA[id].recipe }
+        if (id === 'frost_bolt') {
+          const cooling = state.weaponCooling
+          view.recipe.cooling = {
+            readyIn: Math.max(0, (cooling?.readyAt ?? 0) - state.now),
+            ...(cooling?.itemId && state.now < cooling.chargedUntil ? { chargedItemId: cooling.itemId } : {}),
+            targets: meleeWeapons(state, p).map(({ inst, def, slot }) => {
+              const hand = weaponHand(p, slot)
+              const slotName = hand ? partDef(p, hand).name.nom : SLOTS[slot].name
+              return { itemId: inst.id, label: `${def.name.nom} · ${slotName}` }
+            }),
+          }
+        }
+      }
       return view
     })
     .sort((a, b) => a.n - b.n)

@@ -230,6 +230,9 @@ export type ItemDef = WeaponDef | ArmourDef | ConsumableDef
 
 export type RejectReasonKey =
   | 'gameOver'
+  | 'recipeUnknown'
+  | 'recipeOverheated'
+  | 'coolingWeapon'
   | 'invalid'
   | 'blocked'
   | 'noStairs'

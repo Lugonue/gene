@@ -138,6 +138,8 @@ export interface GameState {
   turn: number
   /** Текущее игровое время (aut). */
   now: number
+  /** Заряд охлаждения на выбранном оружии и время окончания перегрева Ядра. */
+  weaponCooling?: { itemId?: string; chargedUntil: number; readyAt: number }
   depth: number
   levels: Record<number, LevelState>
   /** Глубина отложенной встречи с электрическим мутантом. */
@@ -178,6 +180,7 @@ export type Command =
   | { type: 'equip'; itemId: string; slot?: SlotId }
   | { type: 'unequip'; slot: SlotId }
   | { type: 'use'; itemId: string; targetPartId?: string; targetItemId?: string }
+  | { type: 'coolWeapon'; itemId: string }
   | { type: 'disassemble'; itemId: string }
   | { type: 'fire'; x: number; y: number }
   | { type: 'stairsDown' }

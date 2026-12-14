@@ -9,7 +9,7 @@ export interface PhenomenonDef {
   partialName: string
   /** Настоящее название — только после изучения. */
   name: string
-  /** Рецепт: технологическое воспроизведение эффекта. Пока только описание. */
+  /** Рецепт: технологическое воспроизведение эффекта. */
   recipe: { name: string; description: string }
 }
 
@@ -26,7 +26,10 @@ export const PHENOMENA: Record<PhenomenonId, PhenomenonDef> = {
     codeName: 'криогенная аномалия',
     partialName: 'охлаждающий снаряд',
     name: 'ледяная стрела',
-    recipe: { name: 'Охлаждение', description: 'Удары оружием замедляют цель.' },
+    recipe: {
+      name: 'Охлаждение оружия',
+      description: 'Следующий удар выбранным оружием, который нанесёт урон, замедлит цель.',
+    },
   },
   lightning: {
     id: 'lightning',

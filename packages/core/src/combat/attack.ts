@@ -150,6 +150,15 @@ export function resolveAttack(
   )
   const absorbed = Math.min(raw, absorbedRoll)
   const damage = raw - absorbed
+  const cooling = state.weaponCooling
+  const chilled =
+    isPlayerAttacker &&
+    ref.kind === 'weapon' &&
+    damage > 0 &&
+    cooling?.itemId !== undefined &&
+    cooling.itemId === profile.weapon?.id &&
+    state.now < cooling.chargedUntil
+  if (chilled) delete cooling.itemId
   const split = splitDamage(damage, findPart(target, 'torso'))
 
   const fromStage = part.wound
@@ -223,7 +232,7 @@ export function resolveAttack(
   const vitalDestroyed = !isPlayerTarget && def.tags.includes('vital') && part.hp <= 0
   if (vitalDestroyed || target.hp <= 0) {
     killCreature(ctx, target, attacker, vitalDestroyed ? 'vital' : 'hp', vitalDestroyed ? part.defId : undefined)
-  } else if (profile.damageType === 'cold' && damage > 0 && applySlow(target, state.now)) {
+  } else if (damage > 0 && (profile.damageType === 'cold' || chilled) && applySlow(target, state.now)) {
     // Холод вместо лишнего урона замедляет выжившую цель.
     ctx.events.push({ type: 'creatureSlowed', creature: actorRef(target) })
   }

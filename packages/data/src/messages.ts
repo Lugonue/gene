@@ -410,6 +410,8 @@ export const TEMPLATES: Record<string, string[]> = {
   'phenomenonStudyChanged.partial': ['[ЯДРО] Поступили новые данные: {code}. Предварительная оценка: {partial}.'],
   'phenomenonStudyChanged.known': ['[ЯДРО] Анализ завершён: {code} — {name}. Данные внесены в базу.'],
   recipeUnlocked: ['[ЯДРО] Рецепт открыт: {recipe}. {description} Синтез пока недоступен.'],
+  'recipeUnlocked.frost_bolt': ['[ЯДРО] Рецепт открыт: {recipe}. {description} Выбери оружие в базе знаний.'],
+  weaponCooled: ['[ЯДРО] Охлаждение завершено: {item.nom}.'],
   'alertChanged.danger': [
     '[ЯДРО] Целостность снижена: {integrity}%. Рекомендуется осторожность.',
     '[ЯДРО] Опасное состояние: целостность {integrity}%.',
@@ -438,6 +440,9 @@ export const CATEGORY_GEN = { weapon: 'оружия', armour: 'брони', cons
 /** Тексты отказов (ход не тратится). */
 export const REJECT_TEXT: Record<RejectReasonKey, string> = {
   gameOver: 'Партия завершена.',
+  recipeUnknown: '[ЯДРО] Рецепт охлаждения ещё не изучен.',
+  recipeOverheated: '[ЯДРО] Перегрев. Дождись восстановления.',
+  coolingWeapon: '[ЯДРО] Выбери исправное оружие ближнего боя в руке.',
   invalid: 'Некорректная команда.',
   blocked: 'Туда нельзя.',
   noStairs: 'Здесь нет лестницы.',

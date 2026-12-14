@@ -7,6 +7,7 @@ import { actionCost, expireSlow, nextActor, spendTime } from './time'
 import { monsterTurn } from './ai'
 import { moveAction, stairsAction } from './actions/move'
 import { fireAction } from './actions/fire'
+import { coolingAction } from './actions/cooling'
 import { computeFov, isPassable, rememberVisible } from './world/fov'
 import { exploreStep } from './world/explore'
 import { noticeObjects } from './world/notice'
@@ -73,6 +74,8 @@ function animation(ctx: Ctx): Pick<CommandResult, 'frames' | 'projectiles'> {
 /** Завершение действия игрока: время, регенерация, ходы мира, наблюдение. */
 function playerTurn(ctx: Ctx, cost: number): void {
   const p = player(ctx.state)
+  const cooling = ctx.state.weaponCooling
+  if (cooling?.itemId && !Object.values(p.equipment).includes(cooling.itemId)) delete cooling.itemId
   spendTime(p, cost)
   ctx.state.turn++
   if (ctx.state.status !== 'active') {
@@ -106,6 +109,8 @@ function performPlayerAction(ctx: Ctx, cmd: Command): ActionResult {
       return unequipAction(ctx, cmd.slot)
     case 'use':
       return useAction(ctx, cmd.itemId, cmd.targetPartId, cmd.targetItemId)
+    case 'coolWeapon':
+      return coolingAction(ctx, cmd.itemId)
     case 'disassemble':
       return disassembleAction(ctx, cmd.itemId)
     case 'fire':

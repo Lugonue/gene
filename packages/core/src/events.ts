@@ -128,8 +128,9 @@ export type GameEvent =
   /** Ядро впервые зафиксировало явление; n — номер в условном имени («термическая аномалия №n»). */
   | { type: 'phenomenonDiscovered'; phenomenon: PhenomenonId; n: number }
   | { type: 'phenomenonStudyChanged'; phenomenon: PhenomenonId; n: number; status: Exclude<StudyStatus, 'unknown'> }
-  /** Явление изучено: рецепт открыт (пока только описание). */
+  /** Явление изучено: рецепт открыт. */
   | { type: 'recipeUnlocked'; phenomenon: PhenomenonId }
+  | { type: 'weaponCooled'; itemDefId: string }
   | { type: 'restInterrupted' }
   | { type: 'restFinished' }
   | { type: 'itemsNoticed'; itemDefIds: string[] }
