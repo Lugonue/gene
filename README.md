@@ -71,6 +71,7 @@ docker run -d -p 3000:3000 -v gene-data:/data gene   # http://localhost:3000, б
 
 ```sh
 pnpm test       # Vitest по всем пакетам
+pnpm typecheck  # проверка типов TypeScript во всех пакетах
 pnpm lint
 ```
 
