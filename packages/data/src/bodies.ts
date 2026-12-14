@@ -1,4 +1,4 @@
-import type { BodyPartDef, BodyPlanDef, CyborgConfigDef, SlotDef, SlotId } from './types'
+import type { BodyPartDef, BodyPlanDef, CyborgConfigDef, SlotDef, SlotId, WeaponSlotId } from './types'
 import { w } from './words'
 
 const head: BodyPartDef = {
@@ -40,8 +40,8 @@ function part(id: string, adjs: string[], noun: typeof RUKA, rest: Omit<BodyPart
   return { id, name: w(f, 'f'), ...rest }
 }
 
-const arm = (id: string, adjs: string[], slot: 'hands' | 'hands_lower'): BodyPartDef =>
-  part(id, adjs, RUKA, { tags: ['grasp'], hitWeight: 2, maxHp: 12, armorSlot: slot, severable: true })
+const arm = (id: string, adjs: string[], armorSlot: 'hands' | 'hands_lower', weaponSlot: WeaponSlotId): BodyPartDef =>
+  part(id, adjs, RUKA, { tags: ['grasp'], hitWeight: 2, maxHp: 12, armorSlot, weaponSlot, severable: true })
 const leg = (id: string, adj: string): BodyPartDef =>
   part(id, [adj], NOGA, { tags: ['stance'], hitWeight: 2, maxHp: 12, armorSlot: 'legs', severable: true })
 
@@ -53,8 +53,8 @@ export const BODY_PLANS: Record<string, BodyPlanDef> = {
     parts: [
       head,
       torso,
-      arm('left_arm', ['левая'], 'hands'),
-      arm('right_arm', ['правая'], 'hands'),
+      arm('left_arm', ['левая'], 'hands', 'weapon_left'),
+      arm('right_arm', ['правая'], 'hands', 'weapon'),
       leg('left_leg', 'левая'),
       leg('right_leg', 'правая'),
     ],
@@ -69,10 +69,10 @@ export const BODY_PLANS: Record<string, BodyPlanDef> = {
     parts: [
       head,
       torso,
-      arm('left_upper_arm', ['левая', 'верхняя'], 'hands'),
-      arm('right_upper_arm', ['правая', 'верхняя'], 'hands'),
-      arm('left_lower_arm', ['левая', 'нижняя'], 'hands_lower'),
-      arm('right_lower_arm', ['правая', 'нижняя'], 'hands_lower'),
+      arm('left_upper_arm', ['левая', 'верхняя'], 'hands', 'weapon_left'),
+      arm('right_upper_arm', ['правая', 'верхняя'], 'hands', 'weapon'),
+      arm('left_lower_arm', ['левая', 'нижняя'], 'hands_lower', 'weapon_lower_left'),
+      arm('right_lower_arm', ['правая', 'нижняя'], 'hands_lower', 'weapon_lower_right'),
       leg('left_leg', 'левая'),
       leg('right_leg', 'правая'),
     ],
@@ -91,8 +91,13 @@ export const BODY_PLANS: Record<string, BodyPlanDef> = {
   },
 }
 
+export const WEAPON_SLOTS = ['weapon', 'weapon_left', 'weapon_lower_right', 'weapon_lower_left'] as const
+
 export const SLOTS: Record<SlotId, SlotDef> = {
-  weapon: { id: 'weapon', kind: 'weapon', name: 'оружие' },
+  weapon: { id: 'weapon', kind: 'weapon', name: 'правая рука' },
+  weapon_left: { id: 'weapon_left', kind: 'weapon', name: 'левая рука' },
+  weapon_lower_right: { id: 'weapon_lower_right', kind: 'weapon', name: 'правая нижняя рука' },
+  weapon_lower_left: { id: 'weapon_lower_left', kind: 'weapon', name: 'левая нижняя рука' },
   head: { id: 'head', kind: 'head', name: 'голова' },
   body: { id: 'body', kind: 'body', name: 'торс' },
   hands: { id: 'hands', kind: 'hands', name: 'руки' },

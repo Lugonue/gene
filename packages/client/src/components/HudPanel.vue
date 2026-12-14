@@ -38,7 +38,7 @@ const look = computed(() => alertLook(view.value?.player.alert ?? 'none'))
         <span class="iname">{{ slot.item.name }}</span>
         <span class="dur" :style="{ color: EFF_COLORS[slot.item.effTier ?? 4] }">{{ slot.item.durabilityText }}</span>
       </template>
-      <span v-else class="dim">—</span>
+      <span v-else class="dim">{{ slot.reserved ? 'Двуручный хват' : '—' }}</span>
     </div>
 
     <div v-if="view.here.length" class="section">[ЗДЕСЬ]</div>

@@ -22,7 +22,8 @@ export type WoundStage = 'none' | 'bruised' | 'wounded' | 'crippled' | 'severed'
 
 /** Слот брони; у четырёхрукого есть второй слот для рук. */
 export type ArmourSlotId = 'head' | 'body' | 'hands' | 'hands_lower' | 'legs'
-export type SlotId = 'weapon' | ArmourSlotId
+export type WeaponSlotId = 'weapon' | 'weapon_left' | 'weapon_lower_right' | 'weapon_lower_left'
+export type SlotId = WeaponSlotId | ArmourSlotId
 /** Вид брони — какие слоты он может занимать. */
 export type ArmourKind = 'head' | 'body' | 'hands' | 'legs'
 
@@ -34,6 +35,7 @@ export interface BodyPartDef {
   /** Базовое «здоровье части», умножается на partHpScale существа. */
   maxHp: number
   armorSlot?: ArmourSlotId
+  weaponSlot?: WeaponSlotId
   severable?: boolean
 }
 

@@ -15,6 +15,7 @@ import {
   POSSESSIVE,
   REJECT_TEXT,
   SKILLS,
+  SLOTS,
   SPELLS,
   TEMPLATES,
   VERBS,
@@ -402,7 +403,8 @@ export function renderEvents(events: GameEvent[], viewerId: string, opts: Render
       case 'itemEquipped':
       case 'itemUnequipped': {
         const b: Bindings = { roles: { item: { words: itemWords(e.itemDefId), person: 3 } } }
-        push(msg(choose(rng, [`${e.type}.${e.slot === 'weapon' ? 'weapon' : 'armour'}`], b), turn, 'narrative'))
+        const category = SLOTS[e.slot].kind === 'weapon' ? 'weapon' : 'armour'
+        push(msg(choose(rng, [`${e.type}.${category}`], b), turn, 'narrative'))
         break
       }
 

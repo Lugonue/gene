@@ -1,11 +1,11 @@
 // Дальний бой: готовность к выстрелу, полёт снаряда по прямой, попадание и судьба снаряда.
 // Полёт переиспользуется заклинаниями-снарядами.
-import { ITEMS, type WeaponDef } from '@gene/data'
+import { ITEMS, type WeaponDef, type WeaponSlotId } from '@gene/data'
 import type { Ctx } from '../context'
 import type { RejectReason } from '../events'
 import type { ProjectileKind } from '../protocol'
 import { cellIndex, creatureAt, tileAt, type Creature, type GameState, type ItemInstance, type LevelState, type Pos } from '../state'
-import { equippedWeapon, isEquipped } from '../body'
+import { equippedWeapons, isEquipped, weaponHand } from '../body'
 import { destroyItem, dropAt, removeFromOwner } from '../items'
 import { blocksSight } from '../world/fov'
 import { playerSeesAny } from '../view'
@@ -15,6 +15,7 @@ import { actorRef, rangedAttack, resolveAttack } from './attack'
 export interface ShotReady {
   inst: ItemInstance
   def: WeaponDef
+  slot: WeaponSlotId
   range: number
   /** Стопка боеприпасов (у метательного оружия нет). */
   ammo?: ItemInstance
@@ -22,14 +23,21 @@ export interface ShotReady {
 
 /** Может ли существо стрелять тем, что держит в руке; если нет — причина отказа. */
 export function readyToShoot(state: GameState, c: Creature): ShotReady | RejectReason {
-  const weapon = equippedWeapon(state, c)
-  const ranged = weapon?.def.ranged
-  if (!weapon || !ranged) return 'noRangedWeapon'
-  if (durabilityEfficiency(weapon.inst) <= 0) return 'weaponBroken'
-  const base = { inst: weapon.inst, def: weapon.def, range: ranged.range }
-  if (!ranged.ammo) return base
-  const ammo = c.inventory.map((id) => state.items[id]).find((i) => i?.defId === ranged.ammo)
-  return ammo ? { ...base, ammo } : 'noAmmo'
+  let reason: RejectReason | undefined
+  for (const weapon of equippedWeapons(state, c)) {
+    const ranged = weapon.def.ranged
+    if (!ranged || weaponHand(c, weapon.slot)?.wound === 'severed') continue
+    if (durabilityEfficiency(weapon.inst) <= 0) {
+      reason ??= 'weaponBroken'
+      continue
+    }
+    const base = { ...weapon, range: ranged.range }
+    if (!ranged.ammo) return base
+    const ammo = c.inventory.map((id) => state.items[id]).find((i) => i?.defId === ranged.ammo)
+    if (ammo) return { ...base, ammo }
+    reason ??= 'noAmmo'
+  }
+  return reason ?? 'noRangedWeapon'
 }
 
 export interface ProjectileTrace {
@@ -81,7 +89,8 @@ export function fire(ctx: Ctx, shooter: Creature, target: Pos, ready: ShotReady)
   ctx.events.push({ type: 'shotFired', attacker: actorRef(shooter), weaponDefId: ready.def.id, projectileDefId })
   recordTrail(ctx, shooter, flight, { kind: 'item', itemDefId: projectileDefId })
 
-  const hit = struck ? resolveAttack(ctx, shooter, struck, rangedAttack(ready.inst, ready.def, projectileDefId)) : false
+  const attack = rangedAttack(ready.inst, ready.def, projectileDefId, weaponHand(shooter, ready.slot))
+  const hit = struck ? resolveAttack(ctx, shooter, struck, attack) : false
   if (!struck) ctx.events.push({ type: 'projectileLanded', projectileDefId, wall: path.length < ready.range })
 
   if (ready.ammo) {
@@ -93,11 +102,11 @@ export function fire(ctx: Ctx, shooter: Creature, target: Pos, ready: ShotReady)
     else dropAt(state, projectileDefId, shooter.depth, land.x, land.y)
     return
   }
-  throwWeapon(ctx, shooter, ready.inst, land)
+  throwWeapon(ctx, shooter, ready.inst, ready.slot, land)
 }
 
 /** Метательное оружие улетает само: падает у цели, в руку берётся следующее такое же. */
-function throwWeapon(ctx: Ctx, owner: Creature, inst: ItemInstance, land: Pos): void {
+function throwWeapon(ctx: Ctx, owner: Creature, inst: ItemInstance, slot: WeaponSlotId, land: Pos): void {
   const { state } = ctx
   removeFromOwner(state, owner, inst.id)
   inst.loc = { kind: 'floor', depth: owner.depth, x: land.x, y: land.y }
@@ -105,8 +114,8 @@ function throwWeapon(ctx: Ctx, owner: Creature, inst: ItemInstance, land: Pos): 
     .map((id) => state.items[id])
     .find((i) => i?.defId === inst.defId && !isEquipped(owner, i.id))
   if (!next) return
-  owner.equipment.weapon = next.id
-  if (owner.kind === 'player') ctx.events.push({ type: 'itemEquipped', itemDefId: next.defId, slot: 'weapon' })
+  owner.equipment[slot] = next.id
+  if (owner.kind === 'player') ctx.events.push({ type: 'itemEquipped', itemDefId: next.defId, slot })
 }
 
 /** Полёт попадает в анимацию, если игрок видит стрелка или хоть одну клетку пути. what — что летит. */

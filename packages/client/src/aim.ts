@@ -12,9 +12,12 @@ const distance = (a: Pos, b: Pos): number => Math.max(Math.abs(a.x - b.x), Math.
 
 /** Оружие дальнего боя в руке игрока. */
 export function heldRangedWeapon(view: PlayerView): WeaponDef | undefined {
-  const defId = view.equipment.find((s) => s.slot === 'weapon')?.item?.defId
-  const def = defId ? ITEMS[defId] : undefined
-  return def?.category === 'weapon' && def.ranged ? def : undefined
+  const ready = view.rangedWeaponDefId && ITEMS[view.rangedWeaponDefId]
+  if (ready && ready.category === 'weapon' && ready.ranged) return ready
+  for (const { item } of view.equipment) {
+    const def = item && ITEMS[item.defId]
+    if (def?.category === 'weapon' && def.ranged) return def
+  }
 }
 
 /** Видимые враги от ближнего к дальнему. */

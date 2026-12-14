@@ -21,7 +21,8 @@ import {
   type SlotId,
   type WoundStage,
 } from '@gene/data'
-import { isEquipped, partDef, skillLevel, slotsOf, speciesOf } from './body'
+import { holdsTwoHandedWeapon, isEquipped, partDef, skillLevel, slotsOf, speciesOf, supportSlot, weaponHand } from './body'
+import { readyToShoot } from './combat/ranged'
 import {
   durabilityEfficiency,
   fovRadius,
@@ -179,6 +180,7 @@ export interface EquipmentSlotView {
   slot: SlotId
   slotName: string
   item?: ItemView
+  reserved?: boolean
 }
 
 export interface PlayerView {
@@ -211,6 +213,7 @@ export interface PlayerView {
   }
   inventory: ItemView[]
   equipment: EquipmentSlotView[]
+  rangedWeaponDefId?: string
   /** Предметы на клетке игрока. */
   here: ItemView[]
   skills: SkillView[]
@@ -388,10 +391,18 @@ export function buildView(state: GameState): PlayerView {
     .filter((i): i is ItemInstance => !!i)
     .map((i) => itemView(state, i, p))
 
+  const shot = readyToShoot(state, p)
+  const support = holdsTwoHandedWeapon(state, p) ? supportSlot(p) : undefined
   const equipment: EquipmentSlotView[] = slotsOf(p).map((slot) => {
     const id = p.equipment[slot]
     const inst = id ? state.items[id] : undefined
-    return { slot, slotName: SLOTS[slot].name, ...(inst ? { item: itemView(state, inst, p) } : {}) }
+    const hand = weaponHand(p, slot)
+    return {
+      slot,
+      slotName: hand ? partDef(p, hand).name.nom : SLOTS[slot].name,
+      ...(inst ? { item: itemView(state, inst, p) } : {}),
+      ...(slot === support ? { reserved: true } : {}),
+    }
   })
 
   const here = Object.values(state.items)
@@ -480,6 +491,7 @@ export function buildView(state: GameState): PlayerView {
     },
     inventory,
     equipment,
+    ...(typeof shot !== 'string' ? { rangedWeaponDefId: shot.def.id } : {}),
     here,
     skills,
     itemTypes,

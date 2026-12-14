@@ -3,8 +3,8 @@ import { ATTACKS, WARD_AMULET_ID, type NaturalAttackDef, type WeaponDef } from '
 import type { Ctx } from '../context'
 import type { ActorRef, AttackRef } from '../events'
 import { pick } from '../rng'
-import type { Creature, ItemInstance } from '../state'
-import { armourInSlot, equippedWeapon, findPart, partDef, planOf, skillLevel, speciesOf } from '../body'
+import type { BodyPartState, Creature, GameState, ItemInstance } from '../state'
+import { armourInSlot, equippedWeapons, findPart, partDef, planOf, skillLevel, speciesOf, weaponHand } from '../body'
 import { distributeKillXp, gainSkillXp, studyItemType } from '../knowledge'
 import { consumeOne, dropToFloor } from '../items'
 import { applySlow } from '../time'
@@ -37,7 +37,7 @@ export interface ChosenAttack {
   ref: AttackRef
 }
 
-function weaponProfile(inst: ItemInstance, def: WeaponDef): AttackProfile {
+function weaponProfile(inst: ItemInstance, def: WeaponDef, hand?: BodyPartState): AttackProfile {
   return {
     damage: def.damage,
     accuracy: def.accuracy,
@@ -45,7 +45,21 @@ function weaponProfile(inst: ItemInstance, def: WeaponDef): AttackProfile {
     skill: def.skill,
     partTag: 'grasp',
     weapon: inst,
+    hand,
     ...(def.twoHanded ? { twoHanded: true } : {}),
+  }
+}
+
+export function meleeWeapons(state: GameState, c: Creature) {
+  return equippedWeapons(state, c).filter(({ inst, def, slot }) =>
+    durabilityEfficiency(inst) > 0 && !def.ranged?.ammo && weaponHand(c, slot)?.wound !== 'severed',
+  )
+}
+
+export function meleeWeaponAttack(c: Creature, { inst, def, slot }: ReturnType<typeof meleeWeapons>[number]): ChosenAttack {
+  return {
+    profile: weaponProfile(inst, def, weaponHand(c, slot)),
+    ref: { kind: 'weapon', itemDefId: def.id, damageType: def.damageType },
   }
 }
 
@@ -54,13 +68,8 @@ function weaponProfile(inst: ItemInstance, def: WeaponDef): AttackProfile {
  * или без оружия) или естественной атакой.
  */
 export function chooseAttack(ctx: Ctx, c: Creature): ChosenAttack {
-  const weapon = equippedWeapon(ctx.state, c)
-  if (weapon && durabilityEfficiency(weapon.inst) > 0 && !weapon.def.ranged?.ammo) {
-    return {
-      profile: weaponProfile(weapon.inst, weapon.def),
-      ref: { kind: 'weapon', itemDefId: weapon.def.id, damageType: weapon.def.damageType },
-    }
-  }
+  const weapon = meleeWeapons(ctx.state, c)[0]
+  if (weapon) return meleeWeaponAttack(c, weapon)
   let natural: NaturalAttackDef
   if (c.kind === 'player' || planOf(c).mainHand) natural = ATTACKS.fist!
   else natural = pick(ctx.state.rng, speciesOf(c)?.attacks ?? [ATTACKS.fist!])
@@ -78,9 +87,9 @@ export function chooseAttack(ctx: Ctx, c: Creature): ChosenAttack {
 }
 
 /** Выстрел или бросок оружием inst; projectileDefId — боеприпас или само метательное оружие. */
-export function rangedAttack(inst: ItemInstance, def: WeaponDef, projectileDefId: string): ChosenAttack {
+export function rangedAttack(inst: ItemInstance, def: WeaponDef, projectileDefId: string, hand?: BodyPartState): ChosenAttack {
   return {
-    profile: weaponProfile(inst, def),
+    profile: weaponProfile(inst, def, hand),
     ref: { kind: 'ranged', itemDefId: def.id, projectileDefId, damageType: def.damageType },
   }
 }
