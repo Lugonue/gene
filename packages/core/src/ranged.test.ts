@@ -120,6 +120,21 @@ describe('дальний бой: выстрел игрока', () => {
     expect(onFloor(again.state, 'javelin', 23, 20)).toBe(2)
     expect(again.events.at(-1)).toEqual({ type: 'commandRejected', reason: 'noRangedWeapon' })
   })
+
+  it('бросает копьё левой рукой и вставляет замену в ту же руку', () => {
+    const s = arenaGame()
+    const p = player(s)
+    const main = p.equipment.weapon
+    const loc = { kind: 'carried' as const, owner: p.id }
+    const first = giveItem(s, p, createItem(s, 'javelin', loc))
+    const next = giveItem(s, p, createItem(s, 'javelin', loc))
+    const equipped = applyCommand(s, { type: 'equip', itemId: first.id }).state
+    dummy(equipped, 23, 20)
+    const { state, events } = applyCommand(equipped, { type: 'fire', x: 23, y: 20 })
+    expect(state.items[first.id]?.loc).toMatchObject({ kind: 'floor', x: 23, y: 20 })
+    expect(player(state).equipment).toMatchObject({ weapon: main, weapon_left: next.id })
+    expect(events).toContainEqual({ type: 'itemEquipped', itemDefId: 'javelin', slot: 'weapon_left' })
+  })
 })
 
 /** Стрелок-монстр с оружием и запасом. */

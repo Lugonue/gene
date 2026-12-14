@@ -5,7 +5,7 @@ import { spawnMonster } from './monsters'
 import { resolveAttack } from './combat/attack'
 import { durabilityEfficiency, woundStageFor } from './combat/formulas'
 import { findPart } from './body'
-import { newTestGame } from './testing'
+import { arenaGame, newTestGame } from './testing'
 import { buildView, studyStatus } from './view'
 import { player, type BodyPartState, type GameState, type ItemInstance } from './state'
 import type { Ctx } from './context'
@@ -191,6 +191,94 @@ describe('материалы тела, лечение и ремонт', () => {
 })
 
 describe('инвентарь и снаряжение', () => {
+  it('четырёхрукий при подборе заполняет три свободные руки', () => {
+    const s = newTestGame(42, { bodyPlan: 'humanoid_fourarmed' })
+    clearMonsters(s)
+    const p = player(s)
+    const loc = { kind: 'floor' as const, depth: p.depth, x: p.x, y: p.y }
+    const dagger = createItem(s, 'dagger', loc)
+    const axe = createItem(s, 'axe', loc)
+    const mace = createItem(s, 'mace', loc)
+    const { state, events } = applyCommand(s, { type: 'pickup' })
+    expect(player(state).equipment).toMatchObject({
+      weapon: p.equipment.weapon,
+      weapon_left: dagger.id,
+      weapon_lower_right: axe.id,
+      weapon_lower_left: mace.id,
+    })
+    expect(events.filter((e) => e.type === 'itemEquipped')).toHaveLength(3)
+    expect(state.turn).toBe(s.turn + 1)
+  })
+
+  it('при входе в клетку надевает оружие, а раненный киборг сразу выпивает подобранное зелье', () => {
+    const s = arenaGame(42)
+    const p = player(s)
+    const loc = { kind: 'floor' as const, depth: p.depth, x: p.x + 1, y: p.y }
+    const axe = createItem(s, 'axe', loc)
+    const potion = createItem(s, 'heal_potion', loc)
+    const moved = applyCommand(s, { type: 'move', dir: 'e' })
+    expect(player(moved.state).equipment.weapon_left).toBe(axe.id)
+    expect(moved.state.items[potion.id]?.loc.kind).toBe('floor')
+    expect(moved.state.turn).toBe(s.turn + 1)
+
+    const injured = player(moved.state)
+    injured.hp = 1
+    const potions = inv(moved.state, 'heal_potion').count
+    const picked = applyCommand(moved.state, { type: 'pickup' })
+    expect(picked.events).toContainEqual(expect.objectContaining({ type: 'potionDrunk' }))
+    expect(player(picked.state).hp).toBeGreaterThan(1)
+    expect(inv(picked.state, 'heal_potion').count).toBe(potions)
+    expect(picked.state.items[potion.id]).toBeUndefined()
+    expect(picked.state.turn).toBe(moved.state.turn + 1)
+  })
+
+  it('атакует обоими одноручными оружиями за один ход', () => {
+    const s = arenaGame(44)
+    const p = player(s)
+    const axe = giveItem(s, p, createItem(s, 'axe', { kind: 'carried', owner: p.id }))
+    const armed = applyCommand(s, { type: 'equip', itemId: axe.id }).state
+    const rat = spawnMonster(armed, 'hyena', p.depth, p.x + 1, p.y)
+    rat.hp = rat.maxHp = 10_000
+    for (const part of rat.parts) part.hp = part.maxHp = 10_000
+    const attack = applyCommand(armed, { type: 'move', dir: 'e' })
+    const attacks = attack.events.flatMap((e) =>
+      (e.type === 'attackHit' || e.type === 'attackMissed') &&
+      e.attacker.id === p.id && e.attack.kind === 'weapon' ? [e.attack.itemDefId] : [],
+    )
+    expect(attacks).toEqual(['short_sword', 'axe'])
+    expect(attack.state.turn).toBe(armed.turn + 1)
+  })
+
+  it('применяет найденный ремкомплект на повреждённую бионическую руку', () => {
+    const s = arenaGame(45)
+    const p = player(s)
+    const arm = findPart(p, 'right_arm')!
+    damage(arm, 0.4)
+    const kit = createItem(s, 'repair_kit', { kind: 'floor', depth: p.depth, x: p.x + 1, y: p.y })
+    const { state, events } = applyCommand(s, { type: 'move', dir: 'e' })
+    expect(events).toContainEqual(expect.objectContaining({ type: 'partRepaired', partId: arm.defId }))
+    expect(findPart(player(state), arm.defId)!.hp).toBeGreaterThan(arm.hp)
+    expect(inv(state, 'repair_kit').count).toBe(inv(s, 'repair_kit').count)
+    expect(state.items[kit.id]).toBeUndefined()
+  })
+
+  it('двуручное оружие освобождает руку и уступает место при явной смене хвата', () => {
+    const s = arenaGame(43)
+    const p = player(s)
+    const loc = { kind: 'carried' as const, owner: p.id }
+    const axe = giveItem(s, p, createItem(s, 'axe', loc))
+    const bow = giveItem(s, p, createItem(s, 'bow', loc))
+    const armed = applyCommand(s, { type: 'equip', itemId: axe.id }).state
+    const twoHanded = applyCommand(armed, { type: 'equip', itemId: bow.id }).state
+    expect(player(twoHanded).equipment.weapon).toBe(bow.id)
+    expect(player(twoHanded).equipment.weapon_left).toBeUndefined()
+    expect(buildView(twoHanded).equipment.find(({ slot }) => slot === 'weapon_left')?.reserved).toBe(true)
+    const oneHanded = applyCommand(twoHanded, { type: 'equip', itemId: axe.id, slot: 'weapon_left' }).state
+    expect(player(oneHanded).equipment.weapon_left).toBe(axe.id)
+    expect(player(oneHanded).equipment.weapon).toBeUndefined()
+    expect(player(oneHanded).inventory).toContain(bow.id)
+  })
+
   it('подобрать, надеть со сменой, снять, бросить', () => {
     let s = newTestGame(41)
     clearMonsters(s)
@@ -294,7 +382,7 @@ describe('изучение снаряжения', () => {
     clearMonsters(s)
     const p = player(s)
     const axe = giveItem(s, p, createItem(s, 'axe', { kind: 'carried', owner: p.id }))
-    s = applyCommand(s, { type: 'equip', itemId: axe.id }).state
+    s = applyCommand(s, { type: 'equip', itemId: axe.id, slot: 'weapon' }).state
     const xpBefore = s.knowledge.skillXp.axes
     const dataBefore = s.knowledge.itemData.axe ?? 0
     const rat = spawnMonster(s, 'hyena', 1, player(s).x + 1, player(s).y)

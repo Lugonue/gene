@@ -1,10 +1,11 @@
 import { reject, type ActionResult, type Ctx } from '../context'
-import { DIRS, TILE, creatureAt, itemsAt, player, setTile, tileAt, type Dir } from '../state'
+import { DIRS, TILE, creatureAt, itemsAt, player, setTile, tileAt, type Creature, type Dir } from '../state'
 import { actionCost } from '../time'
 import { arrivalPoint, ensureLevel } from '../world/level'
 import { syncLevelTime } from '../time'
 import { isPassable } from '../world/fov'
 import { playerAttack } from './attack'
+import { collectItems } from './items'
 
 export function moveAction(ctx: Ctx, dir: Dir): ActionResult {
   const { state } = ctx
@@ -28,8 +29,7 @@ export function moveAction(ctx: Ctx, dir: Dir): ActionResult {
 
   p.x = nx
   p.y = ny
-  const here = itemsAt(state, p.depth, nx, ny)
-  if (here.length > 0) ctx.events.push({ type: 'itemsHere', itemDefIds: here.map((i) => i.defId) })
+  collectOnArrival(ctx, p)
   return { ok: true, cost: actionCost(p, 'move') }
 }
 
@@ -60,7 +60,13 @@ export function stairsAction(ctx: Ctx, dir: 'down' | 'up'): ActionResult {
   state.maxDepthReached = Math.max(state.maxDepthReached, depth)
   syncLevelTime(state, depth)
   ctx.events.push({ type: 'levelChanged', depth, dir })
+  collectOnArrival(ctx, p)
   return { ok: true, cost: actionCost(p, 'stairs') }
+}
+
+function collectOnArrival(ctx: Ctx, p: Creature): void {
+  const here = collectItems(ctx, itemsAt(ctx.state, p.depth, p.x, p.y), true)
+  if (here.length > 0) ctx.events.push({ type: 'itemsHere', itemDefIds: here.map((i) => i.defId) })
 }
 
 function displace(ctx: Ctx, id: string, depth: number, x: number, y: number): void {

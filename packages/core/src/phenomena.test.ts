@@ -3,6 +3,8 @@ import { SPELLS, type SpellId } from '@gene/data'
 import { castSpell } from './combat/spells'
 import { PHENOMENON_GAIN, PHENOMENON_THRESHOLDS, phenomenonStatusFor } from './combat/formulas'
 import { spawnMonster } from './monsters'
+import { applyCommand } from './game'
+import { createItem, giveItem } from './items'
 import { arenaGame } from './testing'
 import { buildView, playerVisibleCells } from './view'
 import { partsWithTag } from './body'
@@ -164,4 +166,32 @@ describe('явления в PlayerView', () => {
     delete s.knowledge.phenomena
     expect(buildView(s).phenomena).toEqual([])
   })
+})
+
+it('охлаждение срабатывает только на удар выбранным оружием и тратит заряд', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = arenaGame(seed)
+    const p = player(s)
+    s.knowledge.phenomena = { frost_bolt: { data: PHENOMENON_THRESHOLDS.known, n: 1 } }
+    const axe = giveItem(s, p, createItem(s, 'axe', { kind: 'carried', owner: p.id }))
+    const armed = applyCommand(s, { type: 'equip', itemId: axe.id, slot: 'weapon_left' }).state
+    const chilled = applyCommand(armed, { type: 'coolWeapon', itemId: axe.id }).state
+    expect(buildView(chilled).phenomena[0]?.recipe?.cooling?.chargedItemId).toBe(axe.id)
+
+    const target = spawnMonster(chilled, 'goblin_brute', 1, p.x + 1, p.y)
+    target.nextActAt = chilled.now + 100
+    target.hp = target.maxHp = 1000
+    for (const part of target.parts) part.hp = part.maxHp = 1000
+    const result = applyCommand(chilled, { type: 'move', dir: 'e' })
+    const hits = result.events.filter((e) => e.type === 'attackHit').filter((e) => e.damage > 0)
+    if (hits.length !== 2) continue
+
+    expect(hits.map((e) => e.attack)).toMatchObject([{ itemDefId: 'short_sword' }, { itemDefId: 'axe' }])
+    const slow = result.events.findIndex((e) => e.type === 'creatureSlowed')
+    expect(slow).toBeGreaterThan(result.events.indexOf(hits[1]!))
+    expect(result.state.creatures[target.id]?.slowedUntil).toBeGreaterThan(chilled.now)
+    expect(result.state.weaponCooling?.itemId).toBeUndefined()
+    return
+  }
+  throw new Error('Не нашёлся сид с двумя попаданиями')
 })

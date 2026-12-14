@@ -20,6 +20,8 @@ export interface AttackProfile {
   partTag: 'grasp' | 'bite' | 'claw'
   /** Экземпляр оружия, если атака оружием. */
   weapon?: ItemInstance
+  /** Рука, в которой находится оружие. */
+  hand?: BodyPartState
   /** Двуручное оружие: точность зависит и от второй руки. */
   twoHanded?: boolean
 }
@@ -93,9 +95,9 @@ function worstStage(parts: BodyPartState[]): WoundStage {
 }
 
 /** Части тела, которыми наносится атака: для оружия и кулака — основная рука, для укуса/когтей — части с тегом. */
-export function attackingParts(c: Creature, tag: 'grasp' | 'bite' | 'claw'): BodyPartState[] {
+export function attackingParts(c: Creature, tag: 'grasp' | 'bite' | 'claw', weaponHand?: BodyPartState): BodyPartState[] {
   if (tag === 'grasp') {
-    const hand = mainHand(c)
+    const hand = weaponHand ?? mainHand(c)
     return hand ? [hand] : partsWithTag(c, 'grasp')
   }
   return partsWithTag(c, tag)
@@ -109,8 +111,8 @@ export interface WoundModifiers {
   moveCostMul: number
 }
 
-export function woundModifiers(c: Creature, attackTag: 'grasp' | 'bite' | 'claw' = 'grasp'): WoundModifiers {
-  const attackParts = attackingParts(c, attackTag)
+export function woundModifiers(c: Creature, attackTag: 'grasp' | 'bite' | 'claw' = 'grasp', hand?: BodyPartState): WoundModifiers {
+  const attackParts = attackingParts(c, attackTag, hand)
   const vision = partsWithTag(c, 'vision')
   const stance = partsWithTag(c, 'stance')
   const attackMul = avgMul(attackParts, STAGE_MUL)
@@ -179,8 +181,8 @@ export function durabilityEfficiency(item: ItemInstance): number {
 }
 
 export function hitChance(ctx: AttackContext): number {
-  const mods = woundModifiers(ctx.attacker, ctx.attack.partTag)
-  const precision = upgradeSum(attackingParts(ctx.attacker, ctx.attack.partTag), 'precision')
+  const mods = woundModifiers(ctx.attacker, ctx.attack.partTag, ctx.attack.hand)
+  const precision = upgradeSum(attackingParts(ctx.attacker, ctx.attack.partTag, ctx.attack.hand), 'precision')
   let acc = 10 + ctx.attack.accuracy + 1.5 * ctx.attackerSkill + 0.5 * ctx.attackerFighting + precision
   acc *= mods.accuracyMul
   if (ctx.attack.twoHanded) acc *= OFF_HAND_ACC_MUL[offHand(ctx.attacker)?.wound ?? 'severed']
@@ -198,8 +200,8 @@ export function rollHit(rng: RngState, ctx: AttackContext): { hit: boolean; roll
 }
 
 export function rollDamage(rng: RngState, ctx: AttackContext): number {
-  const mods = woundModifiers(ctx.attacker, ctx.attack.partTag)
-  const strength = upgradeSum(attackingParts(ctx.attacker, ctx.attack.partTag), 'strength')
+  const mods = woundModifiers(ctx.attacker, ctx.attack.partTag, ctx.attack.hand)
+  const strength = upgradeSum(attackingParts(ctx.attacker, ctx.attack.partTag, ctx.attack.hand), 'strength')
   let dmg = ctx.attack.damage * (0.5 + nextFloat(rng))
   dmg *= 1 + 0.04 * ctx.attackerSkill + 0.02 * ctx.attackerFighting
   dmg *= mods.damageMul

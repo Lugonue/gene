@@ -9,6 +9,7 @@ import Modal from './Modal.vue'
 
 const slots = computed(() => store.view?.equipment ?? [])
 const selectedSlot = ref<SlotId | null>(null)
+const selected = computed(() => slots.value.find((s) => s.slot === selectedSlot.value))
 
 /** Предметы инвентаря, подходящие к выбранному слоту. */
 const candidates = computed(() => {
@@ -19,7 +20,9 @@ const candidates = computed(() => {
     const def = ITEMS[it.defId]
     if (!def || def.category === 'consumable') return false
     if (it.equippedSlot === slot) return false
-    return kind === 'weapon' ? def.category === 'weapon' : def.category === 'armour' && def.kind === kind
+    return kind === 'weapon'
+      ? def.category === 'weapon' && (!def.twoHanded || slot === 'weapon')
+      : def.category === 'armour' && def.kind === kind
   })
 })
 
@@ -30,7 +33,7 @@ function equip(itemId: string): void {
 }
 
 function unequip(): void {
-  if (!selectedSlot.value) return
+  if (!selectedSlot.value || !selected.value?.item) return
   store.modal = null
   sendCommand({ type: 'unequip', slot: selectedSlot.value })
 }
@@ -63,10 +66,10 @@ useKeys((ev) => {
         <span class="nm">{{ s.item.name }}</span>
         <span :style="{ color: EFF_COLORS[s.item.effTier ?? 4] }">{{ s.item.durabilityText }}</span>
       </template>
-      <span v-else class="muted nm">—</span>
+      <span v-else class="muted nm">{{ s.reserved ? 'Двуручный хват' : '—' }}</span>
     </div>
-    <div v-if="selectedSlot" class="sub">
-      <div class="muted">Надеть в слот «{{ SLOTS[selectedSlot].name }}»:</div>
+    <div v-if="selected" class="sub">
+      <div class="muted">Надеть в слот «{{ selected.slotName }}»:</div>
       <div v-if="!candidates.length" class="empty">Подходящих предметов нет.</div>
       <div v-for="it in candidates" :key="it.id" class="list-row" @click="equip(it.id)">
         <span class="key">{{ it.letter }}</span>
@@ -74,7 +77,7 @@ useKeys((ev) => {
         <span v-if="it.equippedSlot" class="muted">(в другом слоте)</span>
         <span :style="{ color: EFF_COLORS[it.effTier ?? 4] }">{{ it.durabilityText }}</span>
       </div>
-      <button v-if="slots.find((s) => s.slot === selectedSlot)?.item" class="btn" @click="unequip">- Снять</button>
+      <button v-if="selected.item" class="btn" @click="unequip">- Снять</button>
     </div>
     <div v-else class="empty">Выбери слот цифрой.</div>
   </Modal>
@@ -82,7 +85,7 @@ useKeys((ev) => {
 
 <style scoped>
 .slot {
-  width: 110px;
+  width: 145px;
 }
 .nm {
   flex: 1;

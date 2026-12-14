@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// «База знаний Ядра»: навыки и изученность снаряжения, явления, бестиарий. Только просмотр.
+// «База знаний Ядра»: навыки и изученность снаряжения, явления, бестиарий.
 // Вкладки: 1–3, ←/→ или Tab.
 import { computed, ref } from 'vue'
 import { store } from '../store'
 import { STATUS_LABEL } from '../actions'
 import { useKeys } from '../keys'
+import { sendCommand } from '../net'
+import CoolingRecipe from './CoolingRecipe.vue'
 import Modal from './Modal.vue'
 
 const tabs = [
@@ -22,7 +24,12 @@ useKeys((ev) => {
     tabIdx.value = (tabIdx.value + 1) % tabs.length
   else if (ev.key === 'ArrowLeft' || ev.key === 'Tab')
     tabIdx.value = (tabIdx.value + tabs.length - 1) % tabs.length
-  else return
+  else if (tab.value === 'phenomena' && /^[a-d]$/.test(ev.key)) {
+    const cooling = phenomena.value.find((ph) => ph.recipe?.cooling)?.recipe?.cooling
+    const target = cooling?.targets['abcd'.indexOf(ev.key)]
+    if (!target || cooling?.readyIn !== 0) return
+    coolWeapon(target.itemId)
+  } else return
   return true
 })
 
@@ -37,6 +44,12 @@ const types = computed(() => store.view?.itemTypes ?? [])
 const phenomena = computed(() => store.view?.phenomena ?? [])
 const bestiary = computed(() => store.view?.bestiary ?? [])
 const pct = (v: number): number => Math.round(v * 100)
+
+function coolWeapon(itemId: string): void {
+  if (store.pending !== null || !store.connected || store.screen !== 'game') return
+  store.modal = null
+  sendCommand({ type: 'coolWeapon', itemId })
+}
 </script>
 
 <template>
@@ -95,11 +108,12 @@ const pct = (v: number): number => Math.round(v * 100)
         </div>
         <div v-if="ph.recipe" class="recipe">
           <span class="rname">Рецепт: {{ ph.recipe.name }}</span> — {{ ph.recipe.description }}
+          <CoolingRecipe v-if="ph.recipe.cooling" v-bind="ph.recipe.cooling" @activate="coolWeapon" />
         </div>
       </div>
       <div class="note">
         Данные поступают от наблюдения за явлением, попаданий по киборгу и сорвавшихся заклинаний. Процент —
-        до открытия рецепта. Применять рецепты пока нельзя.
+        до открытия рецепта.
       </div>
     </template>
 
