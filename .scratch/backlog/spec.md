@@ -5,3 +5,4 @@
 
 - [01 — Лечение без лишних действий](issues/01-heal-ux.md)
 - [02 — Окно-сцена с ASCII-анимацией боя и событий](issues/02-ascii-cutscene-panel.md)
+- [03 — Ремарки об искажениях от ран в журнале](issues/03-wound-distortion-messages.md)
